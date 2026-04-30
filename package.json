@@ -1,0 +1,19 @@
+{
+  "name": "1api",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "npm@10.8.2",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "dev": "npm run dev --workspace @1api/api",
+    "dev:api": "npm run dev --workspace @1api/api",
+    "dev:dashboard": "npm run dev --workspace @1api/dashboard",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
