@@ -30,7 +30,16 @@ export function registerTokenRoutes(
 ) {
   app.get("/v1/tokens", { preHandler: adminAuth }, async () => {
     const tokens = await tokenService.listTokens();
-    return { tokens };
+    return {
+      tokens: tokens.map((t) => ({
+        id: t.id,
+        name: t.name,
+        policy: t.policy,
+        expires_at: t.expiresAt.toISOString(),
+        revoked_at: t.revokedAt?.toISOString() ?? null,
+        created_at: t.createdAt.toISOString()
+      }))
+    };
   });
 
   app.post("/v1/tokens", { preHandler: adminAuth }, async (request, reply) => {

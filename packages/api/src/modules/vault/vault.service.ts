@@ -88,6 +88,13 @@ export class VaultService {
     });
   }
 
+  async listSecrets(): Promise<Array<Pick<VaultSecretRecord, "id" | "name" | "createdAt" | "updatedAt">>> {
+    return db
+      .select({ id: vaultSecrets.id, name: vaultSecrets.name, createdAt: vaultSecrets.createdAt, updatedAt: vaultSecrets.updatedAt })
+      .from(vaultSecrets)
+      .orderBy(vaultSecrets.name);
+  }
+
   async deleteSecret(name: string): Promise<void> {
     await db.delete(vaultSecrets).where(eq(vaultSecrets.name, name));
   }

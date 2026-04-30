@@ -10,8 +10,8 @@
 
 set -e
 BASE="http://localhost:3000"
-ADMIN_KEY="${ADMIN_API_KEY:-$(grep ADMIN_API_KEY packages/api/.env 2>/dev/null | cut -d= -f2)}"
-NEON_DSN="${DATABASE_URL:-$(grep DATABASE_URL packages/api/.env 2>/dev/null | cut -d= -f2)}"
+ADMIN_KEY="${ADMIN_API_KEY:-$(grep '^ADMIN_API_KEY=' packages/api/.env 2>/dev/null | cut -d= -f2-)}"
+NEON_DSN="${1:-$(grep '^DATABASE_URL=' packages/api/.env 2>/dev/null | cut -d= -f2-)}"
 
 if [ -z "$NEON_DSN" ]; then
   echo "Set DATABASE_URL to your Postgres connection string"

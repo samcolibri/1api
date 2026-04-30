@@ -10,6 +10,17 @@ export function registerVaultRoutes(
   vaultService: VaultService,
   adminAuth: PreHandler
 ) {
+  app.get("/v1/vault/entries", { preHandler: adminAuth }, async () => {
+    const secrets = await vaultService.listSecrets();
+    return {
+      entries: secrets.map((s) => ({
+        id: s.id,
+        name: s.name,
+        updated_at: s.updatedAt.toISOString()
+      }))
+    };
+  });
+
   app.post("/v1/vault/entries", { preHandler: adminAuth }, async (request, reply) => {
     const body = createSecretRequestSchema.parse(request.body);
     const secret = await vaultService.createSecret(body.name, body.value);
