@@ -11,6 +11,7 @@
     "dev": "npm run dev --workspace @1api/api",
     "dev:api": "npm run dev --workspace @1api/api",
     "dev:dashboard": "npm run dev --workspace @1api/dashboard",
+    "db:migrate": "npm run migrate --workspace @1api/api",
     "typecheck": "npm run typecheck --workspaces"
   },
   "devDependencies": {

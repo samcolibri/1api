@@ -21,9 +21,15 @@ export class GatewayRateLimiter {
         throw unauthorized();
       }
 
-      const resource = typeof (request.params as { resource?: unknown }).resource === "string"
-        ? (request.params as { resource: string }).resource
-        : undefined;
+      const params = request.params as { resource?: unknown; slug?: unknown };
+      let resource: string | undefined;
+
+      if (typeof params.slug === "string") {
+        resource = params.slug;
+      } else if (typeof params.resource === "string") {
+        resource = params.resource;
+      }
+
       const limit = this.policyEngine.getRateLimit(context.policy, resource);
       const now = Date.now();
       const key = `${context.tokenId}:${request.ip}`;

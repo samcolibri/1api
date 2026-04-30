@@ -32,7 +32,7 @@ export function buildServer() {
   const registry = new ResourceRegistry(vaultService);
   const rateLimiter = new GatewayRateLimiter(policyEngine);
 
-  app.get("/health", async () => ({ ok: true }));
+  app.get("/v1/health", async () => ({ ok: true }));
 
   registerTokenRoutes(app, tokenService, adminAuthMiddleware);
   registerVaultRoutes(app, vaultService, adminAuthMiddleware);

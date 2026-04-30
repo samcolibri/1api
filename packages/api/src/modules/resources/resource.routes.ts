@@ -21,7 +21,7 @@ export function registerResourceRoutes(
   registry: ResourceRegistry,
   adminAuth: PreHandler
 ) {
-  app.get("/resources", { preHandler: adminAuth }, async () => {
+  app.get("/v1/resources", { preHandler: adminAuth }, async () => {
     const resources = await registry.listResources();
     return {
       resources: resources.map((resource) => ({
@@ -34,7 +34,7 @@ export function registerResourceRoutes(
     };
   });
 
-  app.post("/resources/postgres", { preHandler: adminAuth }, async (request, reply) => {
+  app.post("/v1/connectors/postgres", { preHandler: adminAuth }, async (request, reply) => {
     const body = registerPostgresSchema.parse(request.body);
     const resource = await registry.registerPostgres(body.name, body.dsn);
 
@@ -48,7 +48,14 @@ export function registerResourceRoutes(
     };
   });
 
-  app.get("/resources/:name/schema", { preHandler: adminAuth }, async (request) => {
+  app.get("/v1/connectors/:name/resources", { preHandler: adminAuth }, async (request) => {
+    const params = resourceParamsSchema.parse(request.params);
+    const schema = await registry.introspectPostgres(params.name);
+
+    return { resource: params.name, schema };
+  });
+
+  app.get("/v1/resources/:name/schema", { preHandler: adminAuth }, async (request) => {
     const params = resourceParamsSchema.parse(request.params);
     const schema = await registry.introspectPostgres(params.name);
 

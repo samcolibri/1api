@@ -1,10 +1,9 @@
 import { Pool } from "pg";
 
 import { badRequest } from "../../../errors";
-import type { Connector, ConnectorSchema, ReadQueryInput, ReadQueryResult } from "../connector.interface";
+import type { Connector, ConnectorSchema, ReadFilterValue, ReadQueryInput, ReadQueryResult } from "../connector.interface";
 
-const bannedSqlPattern =
-  /\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|copy|call|execute|merge|vacuum|analyze)\b/i;
+const identifierPattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 export class PostgresConnector implements Connector {
   private readonly pool: Pool;
@@ -61,27 +60,27 @@ export class PostgresConnector implements Connector {
   }
 
   async executeRead(input: ReadQueryInput): Promise<ReadQueryResult> {
-    const sql = this.normalizeReadSql(input.sql);
-    const params = input.params ?? [];
+    const tableName = this.quoteQualifiedIdentifier(input.table);
+    const selectColumns = this.buildSelectColumns(input.allowedColumns);
+    const { whereSql, values } = this.buildWhereClause(input.filters, input.allowedColumns);
     const maxRows = Math.max(1, Math.floor(input.maxRows));
-    const limitParameter = params.length + 1;
-    const wrappedSql = `select * from (${sql}) as oneapi_read_query limit $${limitParameter}`;
+    const requestedLimit = input.limit === undefined ? maxRows : Math.max(1, Math.floor(input.limit));
+    const effectiveLimit = Math.min(requestedLimit, maxRows);
+    const limitParameter = values.length + 1;
+    const sql = `select ${selectColumns} from ${tableName}${whereSql} limit $${limitParameter}`;
     const client = await this.pool.connect();
 
     try {
       await client.query("begin transaction read only");
       await client.query("select set_config('statement_timeout', $1, true)", [`${this.statementTimeoutMs}ms`]);
 
-      const result = await client.query(wrappedSql, [...params, maxRows]);
+      const result = await client.query<Record<string, unknown>>(sql, [...values, effectiveLimit]);
       await client.query("commit");
 
-      const rows = this.filterRows(result.rows, input.allowedColumns);
-      const columns = rows.length > 0 ? Object.keys(rows[0]) : this.filterColumnsFromFields(result.fields, input.allowedColumns);
-
       return {
-        rows,
-        rowCount: rows.length,
-        columns
+        rows: result.rows,
+        rowCount: result.rows.length,
+        columns: result.fields.map((field) => field.name)
       };
     } catch (error) {
       await client.query("rollback").catch(() => undefined);
@@ -95,47 +94,56 @@ export class PostgresConnector implements Connector {
     await this.pool.end();
   }
 
-  private normalizeReadSql(sql: string): string {
-    const trimmed = sql.trim().replace(/;$/, "").trim();
-
-    if (!/^(select|with)\b/i.test(trimmed)) {
-      throw badRequest("Only SELECT or WITH read queries are allowed");
-    }
-
-    if (trimmed.includes(";")) {
-      throw badRequest("Multiple SQL statements are not allowed");
-    }
-
-    if (bannedSqlPattern.test(trimmed)) {
-      throw badRequest("SQL contains a disallowed operation");
-    }
-
-    return trimmed;
-  }
-
-  private filterRows(rows: Array<Record<string, unknown>>, allowedColumns?: string[]): Array<Record<string, unknown>> {
+  private buildSelectColumns(allowedColumns?: string[]): string {
     if (!allowedColumns?.length) {
-      return rows;
+      return "*";
     }
 
-    const allowed = new Set(allowedColumns);
-
-    return rows.map((row) =>
-      Object.fromEntries(Object.entries(row).filter(([column]) => allowed.has(column)))
-    );
+    return Array.from(new Set(allowedColumns)).map((column) => this.quoteIdentifier(column)).join(", ");
   }
 
-  private filterColumnsFromFields(
-    fields: Array<{ name: string }>,
+  private buildWhereClause(
+    filters: Record<string, ReadFilterValue> | undefined,
     allowedColumns?: string[]
-  ): string[] {
-    const columns = fields.map((field) => field.name);
+  ): { whereSql: string; values: ReadFilterValue[] } {
+    const entries = Object.entries(filters ?? {});
 
-    if (!allowedColumns?.length) {
-      return columns;
+    if (entries.length === 0) {
+      return { whereSql: "", values: [] };
     }
 
-    const allowed = new Set(allowedColumns);
-    return columns.filter((column) => allowed.has(column));
+    const allowed = allowedColumns?.length ? new Set(allowedColumns) : undefined;
+    const values: ReadFilterValue[] = [];
+    const clauses = entries.map(([column, value]) => {
+      if (allowed && !allowed.has(column)) {
+        throw badRequest("Filter column is not allowed by policy", { column });
+      }
+
+      values.push(value);
+      return `${this.quoteIdentifier(column)} is not distinct from $${values.length}`;
+    });
+
+    return {
+      whereSql: ` where ${clauses.join(" and ")}`,
+      values
+    };
+  }
+
+  private quoteQualifiedIdentifier(identifier: string): string {
+    const parts = identifier.split(".");
+
+    if (parts.length < 1 || parts.length > 2 || parts.some((part) => part.length === 0)) {
+      throw badRequest("Invalid table identifier", { table: identifier });
+    }
+
+    return parts.map((part) => this.quoteIdentifier(part)).join(".");
+  }
+
+  private quoteIdentifier(identifier: string): string {
+    if (!identifierPattern.test(identifier)) {
+      throw badRequest("Invalid SQL identifier", { identifier });
+    }
+
+    return `"${identifier}"`;
   }
 }

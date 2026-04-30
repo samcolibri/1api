@@ -28,12 +28,12 @@ export function registerTokenRoutes(
   tokenService: TokenService,
   adminAuth: PreHandler
 ) {
-  app.get("/tokens", { preHandler: adminAuth }, async () => {
+  app.get("/v1/tokens", { preHandler: adminAuth }, async () => {
     const tokens = await tokenService.listTokens();
     return { tokens };
   });
 
-  app.post("/tokens", { preHandler: adminAuth }, async (request, reply) => {
+  app.post("/v1/tokens", { preHandler: adminAuth }, async (request, reply) => {
     const body = createTokenRequestSchema.parse(request.body);
     const expiresAt = body.expires_at ? new Date(body.expires_at) : undefined;
 
@@ -57,7 +57,7 @@ export function registerTokenRoutes(
     };
   });
 
-  app.post("/tokens/:id/revoke", { preHandler: adminAuth }, async (request) => {
+  app.delete("/v1/tokens/:id", { preHandler: adminAuth }, async (request) => {
     const params = revokeParamsSchema.parse(request.params);
     const token = await tokenService.revokeToken(params.id);
 

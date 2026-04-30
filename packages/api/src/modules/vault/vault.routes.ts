@@ -10,7 +10,7 @@ export function registerVaultRoutes(
   vaultService: VaultService,
   adminAuth: PreHandler
 ) {
-  app.post("/vault/secrets", { preHandler: adminAuth }, async (request, reply) => {
+  app.post("/v1/vault/entries", { preHandler: adminAuth }, async (request, reply) => {
     const body = createSecretRequestSchema.parse(request.body);
     const secret = await vaultService.createSecret(body.name, body.value);
 
@@ -22,14 +22,14 @@ export function registerVaultRoutes(
     };
   });
 
-  app.get("/vault/secrets/:name", { preHandler: adminAuth }, async (request) => {
+  app.get("/v1/vault/entries/:name", { preHandler: adminAuth }, async (request) => {
     const params = secretNameParamsSchema.parse(request.params);
     const value = await vaultService.getSecret(params.name);
 
     return { name: params.name, value };
   });
 
-  app.delete("/vault/secrets/:name", { preHandler: adminAuth }, async (request, reply) => {
+  app.delete("/v1/vault/entries/:name", { preHandler: adminAuth }, async (request, reply) => {
     const params = secretNameParamsSchema.parse(request.params);
     await vaultService.deleteSecret(params.name);
 

@@ -16,7 +16,7 @@ export function registerAuditRoutes(
   auditService: AuditService,
   adminAuth: PreHandler
 ) {
-  app.get("/audit", { preHandler: adminAuth }, async (request) => {
+  app.get("/v1/audit", { preHandler: adminAuth }, async (request) => {
     const query = auditQuerySchema.parse(request.query);
     const logs = await auditService.list({
       tokenId: query.token_id,

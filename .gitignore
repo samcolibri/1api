@@ -11,5 +11,7 @@ coverage/
 !.env.example
 
 drizzle/
+!packages/api/drizzle/
+!packages/api/drizzle/**
 tmp/
 .DS_Store

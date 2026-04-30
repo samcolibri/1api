@@ -17,7 +17,7 @@ const intFromEnv = (fallback: number) =>
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   HOST: z.string().default("0.0.0.0"),
-  PORT: intFromEnv(3001),
+  PORT: intFromEnv(3000),
   LOG_LEVEL: z.string().default("info"),
   ADMIN_API_KEY: z.string().min(24),
   DATABASE_URL: z.string().url(),

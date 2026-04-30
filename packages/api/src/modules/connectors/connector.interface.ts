@@ -10,9 +10,12 @@ export type ConnectorSchema = {
   }>;
 };
 
+export type ReadFilterValue = string | number | boolean | null;
+
 export type ReadQueryInput = {
-  sql: string;
-  params?: Array<string | number | boolean | null>;
+  table: string;
+  filters?: Record<string, ReadFilterValue>;
+  limit?: number;
   maxRows: number;
   allowedColumns?: string[];
 };
