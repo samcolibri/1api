@@ -171,5 +171,6 @@ function resolveQueryTable(
     throw badRequest("table is required when a token policy allows multiple tables");
   }
 
-  return resource;
+  // Require explicit table — resource slug may not be a valid SQL identifier
+  throw badRequest("table is required: specify ?table=<name> or pass {\"table\":\"<name>\"} in body");
 }
