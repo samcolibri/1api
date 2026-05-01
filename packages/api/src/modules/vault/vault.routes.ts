@@ -33,13 +33,6 @@ export function registerVaultRoutes(
     };
   });
 
-  app.get("/v1/vault/entries/:name", { preHandler: adminAuth }, async (request) => {
-    const params = secretNameParamsSchema.parse(request.params);
-    const value = await vaultService.getSecret(params.name);
-
-    return { name: params.name, value };
-  });
-
   app.delete("/v1/vault/entries/:name", { preHandler: adminAuth }, async (request, reply) => {
     const params = secretNameParamsSchema.parse(request.params);
     await vaultService.deleteSecret(params.name);
