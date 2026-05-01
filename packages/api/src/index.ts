@@ -1,3 +1,4 @@
+import cors from "@fastify/cors";
 import Fastify from "fastify";
 import { ZodError } from "zod";
 
@@ -17,7 +18,7 @@ import { registerTokenRoutes } from "./modules/tokens/token.routes";
 import { VaultService } from "./modules/vault/vault.service";
 import { registerVaultRoutes } from "./modules/vault/vault.routes";
 
-export function buildServer() {
+export async function buildServer() {
   const app = Fastify({
     logger: {
       level: config.LOG_LEVEL
@@ -31,6 +32,8 @@ export function buildServer() {
   const auditService = new AuditService();
   const registry = new ResourceRegistry(vaultService);
   const rateLimiter = new GatewayRateLimiter(policyEngine);
+
+  await app.register(cors, { origin: ["http://localhost:3001", "http://127.0.0.1:3001"] });
 
   app.get("/v1/health", async () => ({ ok: true }));
 
@@ -81,7 +84,7 @@ export function buildServer() {
 }
 
 async function main() {
-  const app = buildServer();
+  const app = await buildServer();
   await app.listen({
     host: config.HOST,
     port: config.PORT
